@@ -1,0 +1,22 @@
+raw/
+silver/
+gold/
+logs/
+*.parquet
+*.csv
+*.crc
+__pycache__/
+.ipynb_checkpoints/
+.env
+.aws/
+
+# Python
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+
+# IDE
+.vscode/
