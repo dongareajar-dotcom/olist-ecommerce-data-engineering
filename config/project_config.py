@@ -1,4 +1,4 @@
-﻿import os
+import os
 
 AWS_REGION = os.getenv("AWS_REGION", "ap-south-1")
 S3_BUCKET = os.getenv("S3_BUCKET", "customerdatabuckets")
@@ -11,7 +11,10 @@ if EXECUTION_MODE == "aws":
     SILVER_BASE = f"s3a://{S3_BUCKET}/Silver/OLIST"
     GOLD_BASE = f"s3a://{S3_BUCKET}/Gold/OLIST"
 else:
-    PROJECT_BASE = "/opt/spark/work-dir/olist-project"
+    PROJECT_BASE = os.getenv(
+        "PROJECT_BASE",
+        "/opt/spark/work-dir/olist-project"
+    )
     RAW_BASE = f"{PROJECT_BASE}/raw"
     SILVER_BASE = f"{PROJECT_BASE}/silver"
     GOLD_BASE = f"{PROJECT_BASE}/gold"
