@@ -511,6 +511,8 @@ print("=" * 75)
 print("       OLIST E-COMMERCE CUSTOMER ANALYTICS - SQL REPORT")
 print("=" * 75)
 
+failed_queries = []
+
 for title, query in queries:
     print("\n")
     print("=" * 75)
@@ -523,11 +525,24 @@ for title, query in queries:
     except Exception as error:
         print("QUERY FAILED:", title)
         print(str(error)[:1500])
+        failed_queries.append(title)
 
 print("\n")
 print("=" * 75)
-print("ALL ANALYTICS QUERIES EXECUTED")
+print("OLIST ANALYTICS EXECUTION SUMMARY")
 print("Total queries:", len(queries))
+print("Successful queries:", len(queries) - len(failed_queries))
+print("Failed queries:", len(failed_queries))
+
+if failed_queries:
+    print("\nFailed query names:")
+    for title in failed_queries:
+        print("-", title)
+
+    spark.stop()
+    raise RuntimeError("One or more analytics queries failed.")
+
+print("ALL ANALYTICS QUERIES EXECUTED SUCCESSFULLY")
 print("=" * 75)
 
 spark.stop()
