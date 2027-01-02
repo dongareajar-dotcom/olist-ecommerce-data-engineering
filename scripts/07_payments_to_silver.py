@@ -1,4 +1,5 @@
-﻿import os
+﻿
+import os
 import sys
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -53,6 +54,11 @@ valid_df = df.filter(
     F.col("order_id").isNotNull() &
     (F.col("order_id") != "") &
     F.col("payment_sequential").isNotNull() &
+    (F.col("payment_sequential") > 0) &
+    F.col("payment_type").isNotNull() &
+    (F.col("payment_type") != "") &
+    F.col("payment_installments").isNotNull() &
+    (F.col("payment_installments") > 0) &
     F.col("payment_value").isNotNull() &
     (F.col("payment_value") >= 0)
 )

@@ -1,0 +1,120 @@
+
+version: 0.2
+
+env:
+  variables:
+    EXECUTION_MODE: "aws"
+    PYTHONPATH: "."
+    S3_BUCKET: "customerdatabuckets"
+    S3_PROJECT_PREFIX: "OlistLakehouse2027"
+    AWS_REGION: "ap-south-1"
+
+phases:
+  install:
+    runtime-versions:
+      java: corretto11
+      python: 3.10
+    commands:
+      - python -m pip install --upgrade pip
+      - python -m pip install -r requirements.txt
+
+  pre_build:
+    commands:
+      - python --version
+      - java -version
+      - python -m compileall -q scripts config
+      - python -c "import pyspark; print('PySpark:', pyspark.__version__); assert pyspark.__version__ == '3.5.6'"
+      - python -c "from config.project_config import *; print('MODE:', EXECUTION_MODE); print('RAW:', RAW_BASE); print('SILVER:', SILVER_BASE); print('GOLD:', GOLD_BASE); assert 'OlistLakehouse2027' in RAW_BASE"
+
+  build:
+    commands:
+      - |
+        set -euo pipefail
+
+        SPARK_HOME="$(python -c 'import pyspark, os; print(os.path.dirname(pyspark.__file__))')"
+        SPARK_SUBMIT="$SPARK_HOME/bin/spark-submit"
+
+        run_script() {
+          script="$1"
+          echo ""
+          echo "=========================================="
+          echo "Executing: $script"
+          echo "=========================================="
+
+          "$SPARK_SUBMIT" \
+            --master "local[*]" \
+            --packages org.apache.hadoop:hadoop-aws:3.3.4 \
+            --conf spark.hadoop.fs.s3a.endpoint=s3.ap-south-1.amazonaws.com \
+            --conf spark.hadoop.fs.s3a.aws.credentials.provider=com.amazonaws.auth.DefaultAWSCredentialsProviderChain \
+            "$script"
+        }
+
+        echo "========== SILVER TRANSFORMATIONS =========="
+
+        for script in \
+          scripts/01_customers_to_silver.py \
+          scripts/03_orders_to_silver.py \
+          scripts/05_order_items_to_silver.py \
+          scripts/07_payments_to_silver.py \
+          scripts/09_reviews_to_silver.py \
+          scripts/11_products_to_silver.py \
+          scripts/13_sellers_to_silver.py \
+          scripts/14_category_translation_to_silver.py \
+          scripts/15_geolocation_to_silver.py
+        do
+          run_script "$script"
+        done
+
+        echo "========== SILVER VALIDATIONS =========="
+
+        for script in \
+          scripts/02_validate_customers.py \
+          scripts/04_validate_orders.py \
+          scripts/06_validate_order_items.py \
+          scripts/08_validate_payments.py \
+          scripts/10_validate_reviews.py \
+          scripts/12_validate_products.py \
+          scripts/13_validate_sellers.py \
+          scripts/14_validate_category_translation.py \
+          scripts/15_validate_geolocation.py
+        do
+          run_script "$script"
+        done
+
+        echo "========== GOLD TRANSFORMATIONS =========="
+
+        for script in \
+          scripts/16_gold_order_summary.py \
+          scripts/18_gold_sales_by_month.py \
+          scripts/20_gold_product_performance.py \
+          scripts/21_gold_customer_rfm.py \
+          scripts/23_gold_delivery_performance.py \
+          scripts/24_gold_seller_performance.py \
+          scripts/25_gold_review_analysis.py
+        do
+          run_script "$script"
+        done
+
+        echo "========== GOLD VALIDATIONS =========="
+
+        for script in \
+          scripts/17_validate_gold_order_summary.py \
+          scripts/19_validate_sales_by_month.py \
+          scripts/26_validate_all_gold.py \
+          scripts/27_validate_customer_rfm.py
+        do
+          run_script "$script"
+        done
+
+        echo "========== REVENUE RECONCILIATION =========="
+        run_script scripts/28_reconcile_gold_revenue.py
+
+        echo "========== SQL ANALYTICS =========="
+        run_script scripts/22_run_all_analytics.py
+
+        echo "========== FINAL GOLD QUALITY AUDIT =========="
+        run_script scripts/30_final_gold_quality_audit.py
+
+  post_build:
+    commands:
+      - echo "Olist Lakehouse AWS pipeline execution finished."

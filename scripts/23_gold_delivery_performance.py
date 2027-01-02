@@ -16,19 +16,15 @@ spark = SparkSession.builder.appName(
 base = SILVER_BASE
 output = f"{GOLD_BASE}/delivery_performance"
 
-# Read Silver datasets
 orders = spark.read.parquet(f"{base}/orders")
 customers = spark.read.parquet(f"{base}/customers")
 
-# Keep orders with valid delivery dates
-delivery = (
-    orders
-    .filter(
-        (F.col("order_status") == "delivered") &
-        F.col("order_purchase_timestamp").isNotNull() &
-        F.col("order_delivered_customer_date").isNotNull() &
-        F.col("order_estimated_delivery_date").isNotNull()
-    )
+# Keep delivered orders with all required timestamps
+delivery = orders.filter(
+    (F.col("order_status") == "delivered") &
+    F.col("order_purchase_timestamp").isNotNull() &
+    F.col("order_delivered_customer_date").isNotNull() &
+    F.col("order_estimated_delivery_date").isNotNull()
 )
 
 # Calculate delivery metrics
@@ -62,13 +58,27 @@ delivery = (
     )
 )
 
+# Check invalid delivery durations
+invalid_actual = delivery.filter(
+    F.col("actual_delivery_days") < 0
+).count()
+
+invalid_estimated = delivery.filter(
+    F.col("estimated_delivery_days") < 0
+).count()
+
+print("Invalid actual delivery durations:", invalid_actual)
+print("Invalid estimated delivery durations:", invalid_estimated)
+
 # Add customer location
+customer_lookup = customers.select(
+    "customer_id",
+    "customer_city",
+    "customer_state"
+)
+
 gold = delivery.join(
-    customers.select(
-        "customer_id",
-        "customer_city",
-        "customer_state"
-    ),
+    customer_lookup,
     "customer_id",
     "left"
 )
@@ -88,10 +98,11 @@ gold = gold.select(
     "delivery_status"
 )
 
-# Delivery performance report
 print("========== GOLD DELIVERY PERFORMANCE ==========")
 
 print("Total delivered orders:", gold.count())
+
+print("Duplicate order IDs:", gold.count() - gold.select("order_id").distinct().count())
 
 print("Delivery status distribution:")
 gold.groupBy("delivery_status").count().show()
@@ -126,7 +137,6 @@ gold.orderBy(
     "delivery_status"
 ).show(10, truncate=False)
 
-# Save Gold dataset
 gold.write.mode("overwrite").parquet(output)
 
 print("Gold output:", output)

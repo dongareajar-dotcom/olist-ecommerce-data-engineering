@@ -20,3 +20,9 @@ venv/
 
 # IDE
 .vscode/
+
+# Temporary local files
+README_backup.md
+exception_output.txt
+hadoop-aws-3.3.4.pom
+hadoop-project-3.3.4.pom

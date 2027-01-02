@@ -1,4 +1,5 @@
-﻿import os
+﻿
+import os
 import sys
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,7 +34,7 @@ schema = StructType([
     StructField("product_width_cm", IntegerType(), True)
 ])
 
-print("Reading Bronze products data...")
+print("Reading Bronze products data from:", input_path)
 
 df = (
     spark.read
@@ -54,6 +55,13 @@ df = (
           "product_category_name",
           F.trim(F.col("product_category_name"))
       )
+      .withColumn(
+          "product_category_name",
+          F.when(
+              F.col("product_category_name") == "",
+              None
+          ).otherwise(F.col("product_category_name"))
+      )
 )
 
 valid_df = df.filter(
@@ -62,19 +70,31 @@ valid_df = df.filter(
 )
 
 valid_count = valid_df.count()
+
 invalid_count = input_count - valid_count
 
 deduplicated_df = valid_df.dropDuplicates(["product_id"])
 
 output_count = deduplicated_df.count()
 
+invalid_dimension_count = deduplicated_df.filter(
+    (F.col("product_name_lenght") < 0) |
+    (F.col("product_description_lenght") < 0) |
+    (F.col("product_photos_qty") < 0) |
+    (F.col("product_weight_g") <= 0) |
+    (F.col("product_length_cm") <= 0) |
+    (F.col("product_height_cm") <= 0) |
+    (F.col("product_width_cm") <= 0)
+).count()
+
 print("========== PRODUCTS DATA QUALITY REPORT ==========")
 print("Bronze records:", input_count)
-print("Invalid records removed:", invalid_count)
-print("Duplicate records removed:", valid_count - output_count)
+print("Invalid product IDs removed:", invalid_count)
+print("Duplicate products removed:", valid_count - output_count)
 print("Silver records:", output_count)
+print("Records with invalid dimensions:", invalid_dimension_count)
 
-print("Writing Silver products data...")
+print("Writing Silver products data to:", output_path)
 
 (
     deduplicated_df.write

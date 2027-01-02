@@ -24,7 +24,6 @@ categories = spark.read.parquet(f"{base}/category_translation")
 product_sales = (
     items.groupBy("product_id")
     .agg(
-        F.sum("order_item_id").alias("item_id_sum"),
         F.count("*").alias("units_sold"),
         F.countDistinct("order_id").alias("unique_orders"),
         F.round(F.sum("price"), 2).alias("total_product_revenue"),
@@ -41,7 +40,6 @@ product_details = (
 
 gold = product_sales.join(product_details, "product_id", "left")
 
-gold = gold.drop("item_id_sum")
 
 print("========== PRODUCT PERFORMANCE REPORT ==========")
 print("Products with sales:", gold.count())
@@ -69,3 +67,5 @@ print("Gold output:", output)
 print("Product Performance completed successfully!")
 
 spark.stop()
+
+

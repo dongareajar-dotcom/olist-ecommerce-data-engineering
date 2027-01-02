@@ -1,175 +1,166 @@
-# olist-ecommerce-data-engineering
-End-to-end Olist e-commerce data engineering project using PySpark, AWS S3, ETL pipelines, and analytics.
-# Olist E-commerce Data Engineering Project
+# Olist E-Commerce Data Engineering Lakehouse
 
-An end-to-end e-commerce data engineering and analytics project built using **Python, PySpark, Apache Spark, AWS S3, Amazon Athena, and SQL**.
+An end-to-end e-commerce data engineering project built using Python, PySpark, Apache Spark, and Spark SQL. The project processes the Brazilian Olist E-Commerce dataset using a Medallion Architecture.
 
-The project transforms raw Brazilian e-commerce data into structured Silver datasets and business-ready Gold analytical datasets using a Medallion Architecture.
+## Project Status
 
-## Project Overview
-
-This project uses the Olist Brazilian E-commerce public dataset to build scalable ETL pipelines and generate business insights about customers, orders, products, sellers, reviews, and delivery performance.
-
-**Key highlights**
-- 26 PySpark ETL, analytics, and validation scripts.
-- Bronze, Silver, and Gold data layers.
-- Data cleaning, transformation, and validation.
-- Customer RFM segmentation.
-- Product and seller performance analytics.
-- Delivery and review analysis.
-- AWS S3 data storage and Athena querying.
+- Local Docker Spark execution: Completed
+- Silver datasets transformed and validated: 9
+- Gold analytical tables: 7
+- Gold quality audit: 66 checks (64 PASS, 2 REVIEW)
+- Spark SQL analytics: 43 queries (43 successful, 0 failed)
+- AWS deployment: Planned; not yet deployed or verified
 
 ## Architecture
 
 ```text
-Olist Raw Dataset (CSV)
-         |
-         v
-   Bronze Layer
-     (AWS S3)
-         |
-         v
- PySpark ETL Processing
-         |
-         v
-   Silver Layer
-   (Cleaned Data)
-         |
-         v
- Gold Analytics Layer
-         |
-         +--------------------+
-         |         |          |
-         v         v          v
-      Athena   Business    Analytical
-               Insights     Reports
+Olist CSV Dataset
+       |
+       v
+  BRONZE LAYER
+    Raw data
+       |
+       v
+  SILVER LAYER
+ PySpark cleaning,
+ transformation and
+    validation
+       |
+       v
+   GOLD LAYER
+ Business-ready
+ analytical tables
+       |
+       v
+  SPARK SQL
+ 43 analytical queries
 ```
-
-The pipeline follows the Medallion Architecture:
-
-| Layer | Purpose |
-|---|---|
-| Bronze | Stores raw source datasets |
-| Silver | Cleans, validates, and transforms data |
-| Gold | Produces business-ready analytical datasets |
 
 ## Technology Stack
 
-| Category | Technologies |
+| Category | Technology |
 |---|---|
-| Programming | Python, SQL |
+| Programming | Python |
 | Big Data | Apache Spark, PySpark |
-| Cloud Storage | AWS S3 |
-| Data Querying | Amazon Athena |
-| Data Processing | ETL, Data Cleaning, Data Validation |
+| Querying | Spark SQL |
+| Storage | Parquet |
 | Architecture | Medallion Architecture |
-| Version Control | Git, GitHub |
+| Local Environment | Docker Desktop |
+| Planned Cloud Extension | AWS S3, AWS Glue, Amazon Athena |
 
 ## Dataset
 
-The project uses the Olist Brazilian E-commerce public dataset.
+Source: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
 
-Source: [Kaggle – Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+The dataset contains customers, orders, order items, payments, reviews, products, sellers, geolocation, and product category translations.
 
-Source datasets include:
-- Customers
-- Orders
-- Order Items
-- Payments
-- Reviews
-- Products
-- Sellers
-- Geolocation
-- Product Category Translation
+## Silver Layer
 
-## PySpark Pipeline
+Nine datasets were transformed and validated:
 
-The repository contains 26 scripts organized into three main categories.
+1. Customers
+2. Orders
+3. Order Items
+4. Payments
+5. Reviews
+6. Products
+7. Sellers
+8. Category Translation
+9. Geolocation
 
-**1. Silver transformations and validation**
-- Customer transformation
-- Order transformation
-- Order item transformation
-- Payment transformation
-- Review transformation
-- Product transformation
-- Seller transformation
-- Geolocation transformation
-- Category translation transformation
+Processing includes schema handling, data cleaning, duplicate checks, null checks, validation, and Parquet output.
 
-**2. Gold analytics**
-- Order Summary
-- Monthly Sales Analysis
-- Product Performance
-- Customer RFM Analysis
-- Delivery Performance
-- Seller Performance
-- Review Analysis
-- 43 SQL analytical queries
+## Gold Layer
 
-**3. Data validation**
-- Silver dataset validation
-- Gold dataset validation
-- Record count and duplicate checks
-- Schema and output validation
+Seven business-oriented analytical tables were created:
 
-## Gold Analytical Datasets
-
-| Dataset | Business purpose |
+| Table | Purpose |
 |---|---|
-| order_summary | Order-level analysis |
-| sales_by_month | Monthly sales trends |
-| product_performance | Product revenue and sales |
-| customer_rfm | Customer segmentation |
-| delivery_performance | Delivery performance |
-| seller_performance | Seller revenue analysis |
-| review_analysis | Customer review insights |
+| order_summary | Order-level business metrics |
+| sales_by_month | Monthly sales and revenue trends |
+| product_performance | Product sales and revenue |
+| customer_rfm | Customer Recency, Frequency, Monetary analysis |
+| delivery_performance | Delivery duration and delays |
+| seller_performance | Seller sales and revenue |
+| review_analysis | Review scores and sentiment analysis |
 
-## AWS Data Storage
+## Data Quality
 
-The processed data is stored in Amazon S3.
+The final Gold quality audit completed 66 checks:
 
-```text
-s3://customerdatabuckets/
-│
-├── RAW/Bronze/OLIST/
-│
-├── Silver/OLIST/
-│
-└── Gold/OLIST/
-```
+- 64 PASS
+- 2 REVIEW
+- 0 execution errors
 
-Amazon Athena is used to query the Bronze and Gold datasets using SQL.
+The two documented review items are:
+
+1. September 2016 has a NULL payment aggregate for its single delivered order.
+2. Four product records have zero product weight.
+
+These exceptions were retained and documented rather than silently modified.
+
+Detailed results: [Data Quality Report](docs/DATA_QUALITY_REPORT.md)
+
+## Analytics Results
+
+The analytics runner executed 43 Spark SQL queries successfully.
+
+| Metric | Result |
+|---|---:|
+| Total queries | 43 |
+| Successful queries | 43 |
+| Failed queries | 0 |
+| RFM customers | 93,358 |
+| Delivered seller revenue | 13,221,498.11 |
+
+Revenue reconciliation differences were zero between the compared Silver and Gold metrics.
 
 ## Project Structure
 
 ```text
-olist-ecommerce-data-engineering/
-│
+olist-project/
 ├── config/
-│   ├── __init__.py
-│   └── project_config.py
-│
+├── raw/
+├── silver/
+├── gold/
 ├── scripts/
-│   ├── 01_customers_to_silver.py
-│   ├── 02_validate_customers.py
-│   ├── ...
-│   ├── 22_run_all_analytics.py
-│   ├── ...
-│   └── 26_validate_all_gold.py
-│
+├── docs/
+│   └── DATA_QUALITY_REPORT.md
+├── requirements.txt
+├── buildspec.yml
 ├── .gitignore
 └── README.md
 ```
 
-## Execution Configuration
+The scripts directory contains Silver transformations and validators, Gold transformations, analytics, validation, and diagnostic scripts.
 
-The shared configuration supports local Docker Spark execution and AWS S3 storage.
+## Local Execution
 
-**Local execution:**
+Requirements:
+
+- Windows 10/11
+- Docker Desktop
+- Running Spark 3.5.6 master and worker containers
+- Python 3
+- PowerShell
+
+Example Silver transformation:
 
 ```powershell
-python -c "from config.project_config import RAW_BASE, SILVER_BASE, GOLD_BASE; print(RAW_BASE, SILVER_BASE, GOLD_BASE)"
+docker exec spark-master /opt/spark/bin/spark-submit `
+  --master spark://spark-master:7077 `
+  /opt/spark/work-dir/olist-project/scripts/01_customers_to_silver.py
 ```
 
-**
+Run all 43 SQL analytics queries:
+
+```powershell
+docker exec spark-master /opt/spark/bin/spark-submit `
+  --master spark://spark-master:7077 `
+  /opt/spark/work-dir/olist-project/scripts/22_run_all_analytics.py
+```
+
+Expected summary:
+
+```text
+Total

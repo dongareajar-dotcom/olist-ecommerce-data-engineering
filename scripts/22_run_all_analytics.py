@@ -204,24 +204,26 @@ queries = [
     """),
 
     ("22 - REPEAT CUSTOMER ANALYSIS", """
+    SELECT
+        CASE
+            WHEN order_count = 1 THEN 'One-time Customer'
+            WHEN order_count BETWEEN 2 AND 3 THEN 'Repeat Customer'
+            ELSE 'Frequent Customer'
+        END AS customer_type,
+        COUNT(*) AS total_customers
+    FROM (
         SELECT
-            CASE
-                WHEN order_count = 1 THEN 'One-time Customer'
-                WHEN order_count BETWEEN 2 AND 3 THEN 'Repeat Customer'
-                ELSE 'Frequent Customer'
-            END AS customer_type,
-            COUNT(*) AS total_customers
-        FROM (
-            SELECT
-                customer_id,
-                COUNT(DISTINCT order_id) AS order_count
-            FROM silver_orders
-            WHERE order_status = 'delivered'
-            GROUP BY customer_id
-        ) customer_orders
-        GROUP BY 1
-        ORDER BY total_customers DESC
-    """),
+            c.customer_unique_id,
+            COUNT(DISTINCT o.order_id) AS order_count
+        FROM silver_orders o
+        JOIN silver_customers c
+            ON o.customer_id = c.customer_id
+        WHERE o.order_status = 'delivered'
+        GROUP BY c.customer_unique_id
+    ) customer_orders
+    GROUP BY 1
+    ORDER BY total_customers DESC
+"""),
 
     # --------------------------------------------------------
     # E. SALES AND REVENUE ANALYSIS
@@ -477,29 +479,26 @@ queries = [
     """),
 
     ("42 - TOP 10 CUSTOMERS BY MONETARY VALUE", """
-        SELECT
-            customer_id,
-            customer_city,
-            customer_state,
-            frequency,
-            recency_days,
-            monetary,
-            customer_segment
-        FROM gold_customer_rfm
-        ORDER BY monetary DESC
-        LIMIT 10
-    """),
+    SELECT
+        customer_unique_id,
+        frequency,
+        recency_days,
+        monetary,
+        customer_segment
+    FROM gold_customer_rfm
+    ORDER BY monetary DESC
+    LIMIT 10
+"""),
 
     ("43 - GOLD RFM VALIDATION", """
-        SELECT
-            COUNT(*) AS total_customers,
-            COUNT(DISTINCT customer_id) AS unique_customers,
-            MIN(recency_days) AS minimum_recency,
-            MAX(recency_days) AS maximum_recency,
-            ROUND(SUM(monetary), 2) AS total_monetary
-        FROM gold_customer_rfm
-    """)
-]
+    SELECT
+        COUNT(*) AS total_customers,
+        COUNT(DISTINCT customer_unique_id) AS unique_customers,
+        MIN(recency_days) AS minimum_recency,
+        MAX(recency_days) AS maximum_recency,
+        ROUND(SUM(monetary), 2) AS total_monetary
+    FROM gold_customer_rfm
+""")]
 
 
 # ============================================================
@@ -546,4 +545,5 @@ print("ALL ANALYTICS QUERIES EXECUTED SUCCESSFULLY")
 print("=" * 75)
 
 spark.stop()
+
 

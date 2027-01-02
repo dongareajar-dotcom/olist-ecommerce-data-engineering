@@ -104,7 +104,7 @@ df.groupBy("customer_segment").count().show()
 
 df.agg(
     F.count("*").alias("total_customers"),
-    F.countDistinct("customer_id").alias("unique_customers"),
+    F.countDistinct("customer_unique_id").alias("unique_customers"),
     F.min("recency_days").alias("minimum_recency"),
     F.max("recency_days").alias("maximum_recency"),
     F.round(F.sum("monetary"), 2).alias("total_monetary")
@@ -159,7 +159,7 @@ df.groupBy("sentiment_category").count().show()
 df.agg(
     F.count("*").alias("total_reviews"),
     F.round(F.avg("review_score"), 2).alias("average_review_score"),
-    F.countDistinct("review_id").alias("unique_reviews")
+    F.countDistinct("review_id", "order_id").alias("unique_review_order_pairs")
 ).show()
 
 # ------------------------------------------------------------
@@ -171,3 +171,4 @@ print("ALL GOLD TABLE VALIDATION CHECKS FINISHED")
 print("=" * 70)
 
 spark.stop()
+

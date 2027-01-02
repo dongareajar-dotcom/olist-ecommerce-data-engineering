@@ -11,24 +11,55 @@ from pyspark.sql import functions as F
 
 spark = SparkSession.builder.appName("Validate-Olist-Products-Silver").getOrCreate()
 
-path = f"{SILVER_BASE}/products"
-df = spark.read.parquet(path)
+try:
+    path = f"{SILVER_BASE}/products"
+    df = spark.read.parquet(path)
 
-print("========== PRODUCTS SILVER VALIDATION ==========")
-print("Total records:", df.count())
-print("Duplicate product IDs:", df.groupBy("product_id").count().filter(F.col("count") > 1).count())
-print("Missing product IDs:", df.filter(F.col("product_id").isNull() | (F.trim("product_id") == "")).count())
+    total_records = df.count()
 
-print("\nSchema:")
-df.printSchema()
+    duplicate_ids = (
+        df.groupBy("product_id")
+        .count()
+        .filter(F.col("count") > 1)
+        .count()
+    )
 
-print("\nSample records:")
-df.show(5, truncate=False)
+    missing_ids = df.filter(
+        F.col("product_id").isNull() |
+        (F.trim(F.col("product_id")) == "")
+    ).count()
 
-print("\nMissing values by column:")
-df.select([
-    F.sum(F.col(c).isNull().cast("int")).alias(c)
-    for c in df.columns
-]).show()
+    invalid_dimensions = (
+        (F.col("product_name_lenght") < 0) |
+        (F.col("product_description_lenght") < 0) |
+        (F.col("product_photos_qty") < 0) |
+        (F.col("product_weight_g") <= 0) |
+        (F.col("product_length_cm") <= 0) |
+        (F.col("product_height_cm") <= 0) |
+        (F.col("product_width_cm") <= 0)
+    )
 
-spark.stop()
+    invalid_dimension_count = df.filter(invalid_dimensions).count()
+
+    print("========== PRODUCTS SILVER VALIDATION ==========")
+    print("Silver product records:", total_records)
+    print("Duplicate product IDs:", duplicate_ids)
+    print("Missing product IDs:", missing_ids)
+    print("Records with invalid dimensions:", invalid_dimension_count)
+
+    print("\nSchema:")
+    df.printSchema()
+
+    print("\nSample records:")
+    df.show(5, truncate=False)
+
+    print("\nMissing values by column:")
+    df.select([
+        F.sum(F.col(c).isNull().cast("int")).alias(c)
+        for c in df.columns
+    ]).show()
+
+    print("\nProducts Silver validation completed!")
+
+finally:
+    spark.stop()

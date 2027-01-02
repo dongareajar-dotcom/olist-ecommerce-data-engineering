@@ -45,64 +45,91 @@ review_metrics = review_metrics.join(
     "left"
 )
 
+# Review-level validation
+total_reviews = review_metrics.count()
+distinct_reviews = review_metrics.select("review_id", "order_id").distinct().count()
+
+print("========== GOLD REVIEW ANALYSIS ==========")
+print("Total reviews:", total_reviews)
+print("Distinct review-order pairs:", distinct_reviews)
+print("Duplicate review records:", total_reviews - distinct_reviews)
+
 # Save review-level Gold table
 review_metrics.write.mode("overwrite").parquet(output)
 
-# Overall review report
-print("========== GOLD REVIEW ANALYSIS ==========")
-
-print("Total reviews:", review_metrics.count())
-
-print("Review score distribution:")
+# Review score distribution
+print("\nReview score distribution:")
 review_metrics.groupBy("review_score").count().orderBy(
     "review_score"
 ).show()
 
-print("Sentiment distribution:")
+# Sentiment distribution
+print("\nSentiment distribution:")
 review_metrics.groupBy("sentiment_category").count().show()
 
-print("Overall review KPIs:")
+# Overall review KPIs
+print("\nOverall review KPIs:")
 review_metrics.agg(
     F.round(F.avg("review_score"), 2).alias("average_review_score"),
-    F.count("*").alias("total_reviews"),
+    F.countDistinct("review_id", "order_id").alias("total_review_order_pairs"),
     F.sum(
-        F.when(F.col("review_comment_message").isNotNull(), 1).otherwise(0)
+        F.when(
+            F.col("review_comment_message").isNotNull() &
+            (F.trim(F.col("review_comment_message")) != ""),
+            1
+        ).otherwise(0)
     ).alias("reviews_with_comments"),
     F.round(F.avg("review_length"), 2).alias("average_comment_length")
 ).show()
 
 # Category-wise review analysis
+# A review can be associated with multiple products/categories.
 review_category = (
     reviews
-    .join(items.select("order_id", "product_id"), "order_id", "inner")
-    .join(products.select("product_id", "product_category_name"), "product_id", "left")
-    .join(categories, "product_category_name", "left")
+    .join(
+        items.select("order_id", "product_id"),
+        "order_id",
+        "inner"
+    )
+    .join(
+        products.select("product_id", "product_category_name"),
+        "product_id",
+        "left"
+    )
+    .join(
+        categories,
+        "product_category_name",
+        "left"
+    )
 )
 
-print("Category-wise review performance:")
+print("\nCategory-wise review performance:")
 review_category.groupBy(
     "product_category_name_english"
 ).agg(
     F.round(F.avg("review_score"), 2).alias("average_review_score"),
-    F.countDistinct("review_id").alias("total_reviews")
+    F.countDistinct("review_id", "order_id").alias("total_review_order_pairs"),
+    F.countDistinct("product_id").alias("unique_products")
 ).orderBy(
     F.desc("average_review_score")
 ).show(30, truncate=False)
 
 # Lowest-rated product categories
-print("Lowest-rated product categories:")
+print("\nLowest-rated product categories:")
 review_category.groupBy(
     "product_category_name_english"
 ).agg(
     F.round(F.avg("review_score"), 2).alias("average_review_score"),
-    F.countDistinct("review_id").alias("total_reviews")
+    F.countDistinct("review_id", "order_id").alias("total_review_order_pairs"),
+    F.countDistinct("product_id").alias("unique_products")
 ).filter(
-    F.col("total_reviews") >= 10
+    F.col("total_review_order_pairs") >= 10
 ).orderBy(
     F.asc("average_review_score")
 ).show(10, truncate=False)
 
-print("Gold output:", output)
+print("\nGold output:", output)
 print("Gold review analysis completed successfully!")
 
 spark.stop()
+

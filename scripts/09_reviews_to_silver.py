@@ -1,4 +1,5 @@
-﻿import os
+﻿
+import os
 import sys
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,8 +48,10 @@ df = (
 input_count = df.count()
 
 for column in [
-    "review_id", "order_id",
-    "review_comment_title", "review_comment_message"
+    "review_id",
+    "order_id",
+    "review_comment_title",
+    "review_comment_message"
 ]:
     df = df.withColumn(column, F.trim(F.col(column)))
 
@@ -81,11 +84,21 @@ silver_df = (
 
 output_count = silver_df.count()
 
+invalid_creation_dates = silver_df.filter(
+    F.col("review_creation_date").isNull()
+).count()
+
+invalid_answer_dates = silver_df.filter(
+    F.col("review_answer_timestamp").isNull()
+).count()
+
 print("========== REVIEWS DATA QUALITY REPORT ==========")
 print("Bronze records:", input_count)
 print("Invalid records removed:", invalid_count)
 print("Duplicate records removed:", valid_count - output_count)
 print("Silver records:", output_count)
+print("Null/invalid creation timestamps:", invalid_creation_dates)
+print("Null/invalid answer timestamps:", invalid_answer_dates)
 
 print("Writing Silver reviews data to:", output_path)
 

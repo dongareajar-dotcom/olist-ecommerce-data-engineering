@@ -1,76 +1,64 @@
-﻿import os
+﻿@'
+import os
 import sys
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
 
-from config.project_config import RAW_BASE, SILVER_BASE
-
+from config.project_config import SILVER_BASE
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
-from pyspark.sql.types import (
-    StructType, StructField, StringType, DoubleType
-)
 
-spark = SparkSession.builder.appName("Olist-Geolocation-Silver").getOrCreate()
+spark = SparkSession.builder.appName(
+    "Validate-Olist-Geolocation-Silver"
+).getOrCreate()
 
-input_path = f"{RAW_BASE}/geolocation/olist_geolocation_dataset.csv"
-output_path = f"{SILVER_BASE}/geolocation"
+try:
+    path = f"{SILVER_BASE}/geolocation"
+    df = spark.read.parquet(path).cache()
 
-schema = StructType([
-    StructField("geolocation_zip_code_prefix", StringType(), True),
-    StructField("geolocation_lat", DoubleType(), True),
-    StructField("geolocation_lng", DoubleType(), True),
-    StructField("geolocation_city", StringType(), True),
-    StructField("geolocation_state", StringType(), True)
-])
+    total_records = df.count()
+    duplicate_records = total_records - df.dropDuplicates().count()
 
-print("Reading Bronze geolocation data...")
+    missing_zip = df.filter(
+        F.col("geolocation_zip_code_prefix").isNull() |
+        (F.trim(F.col("geolocation_zip_code_prefix")) == "")
+    ).count()
 
-df = (
-    spark.read
-    .option("header", "true")
-    .option("mode", "PERMISSIVE")
-    .schema(schema)
-    .csv(input_path)
-    .cache()
-)
+    invalid_coordinates = df.filter(
+        F.col("geolocation_lat").isNull() |
+        F.col("geolocation_lng").isNull() |
+        (~F.col("geolocation_lat").between(-90, 90)) |
+        (~F.col("geolocation_lng").between(-180, 180))
+    ).count()
 
-input_count = df.count()
+    missing_city = df.filter(
+        F.col("geolocation_city").isNull() |
+        (F.trim(F.col("geolocation_city")) == "")
+    ).count()
 
-df = (
-    df.withColumn("geolocation_zip_code_prefix", F.trim("geolocation_zip_code_prefix"))
-      .withColumn("geolocation_city", F.trim("geolocation_city"))
-      .withColumn("geolocation_state", F.trim("geolocation_state"))
-)
+    missing_state = df.filter(
+        F.col("geolocation_state").isNull() |
+        (F.trim(F.col("geolocation_state")) == "")
+    ).count()
 
-valid_df = df.filter(
-    F.col("geolocation_zip_code_prefix").isNotNull() &
-    (F.col("geolocation_zip_code_prefix") != "") &
-    F.col("geolocation_lat").between(-90, 90) &
-    F.col("geolocation_lng").between(-180, 180)
-)
+    print("========== GEOLOCATION SILVER VALIDATION ==========")
+    print("Silver geolocation records:", total_records)
+    print("Duplicate exact records:", duplicate_records)
+    print("Missing ZIP prefixes:", missing_zip)
+    print("Invalid coordinates:", invalid_coordinates)
+    print("Missing city records:", missing_city)
+    print("Missing state records:", missing_state)
 
-valid_count = valid_df.count()
+    print("\nSchema:")
+    df.printSchema()
 
-deduplicated_df = valid_df.dropDuplicates()
+    print("\nSample records:")
+    df.show(5, truncate=False)
 
-output_count = deduplicated_df.count()
+    print("\nGeolocation Silver validation completed!")
 
-print("========== GEOLOCATION DATA QUALITY REPORT ==========")
-print("Bronze records:", input_count)
-print("Invalid records removed:", input_count - valid_count)
-print("Exact duplicate records removed:", valid_count - output_count)
-print("Silver records:", output_count)
+    df.unpersist()
 
-(
-    deduplicated_df.write
-    .mode("overwrite")
-    .parquet(output_path)
-)
-
-print("Silver output:", output_path)
-print("Geolocation Silver transformation completed successfully!")
-
-df.unpersist()
-spark.stop()
+finally:
+    spark.stop()

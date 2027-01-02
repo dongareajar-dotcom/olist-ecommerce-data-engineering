@@ -8,6 +8,7 @@ from config.project_config import SILVER_BASE, GOLD_BASE
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
+from pyspark.sql.window import Window
 
 spark = SparkSession.builder.appName(
     "Olist-Gold-Seller-Performance"
@@ -61,9 +62,7 @@ gold = seller_metrics.join(
 gold = gold.withColumn(
     "seller_revenue_rank",
     F.dense_rank().over(
-        __import__("pyspark").sql.Window.orderBy(
-            F.desc("total_revenue")
-        )
+        Window.orderBy(F.desc("total_revenue"))
     )
 )
 
@@ -85,14 +84,19 @@ gold = gold.select(
 # Seller performance report
 print("========== GOLD SELLER PERFORMANCE ==========")
 
-print("Total sellers:", gold.count())
+total_sellers = gold.count()
+distinct_sellers = gold.select("seller_id").distinct().count()
 
-print("Top 10 sellers by revenue:")
+print("Total sellers:", total_sellers)
+print("Distinct seller IDs:", distinct_sellers)
+print("Duplicate seller IDs:", total_sellers - distinct_sellers)
+
+print("\nTop 10 sellers by revenue:")
 gold.orderBy(
     F.desc("total_revenue")
 ).show(10, truncate=False)
 
-print("Seller performance by state:")
+print("\nSeller performance by state:")
 gold.groupBy("seller_state").agg(
     F.countDistinct("seller_id").alias("total_sellers"),
     F.sum("units_sold").alias("total_units_sold"),
@@ -101,7 +105,7 @@ gold.groupBy("seller_state").agg(
     F.desc("total_revenue")
 ).show(30, truncate=False)
 
-print("Overall seller metrics:")
+print("\nOverall seller metrics:")
 gold.agg(
     F.countDistinct("seller_id").alias("total_sellers"),
     F.sum("units_sold").alias("total_units_sold"),
