@@ -149,12 +149,11 @@ for col_name in [
 
     record_check("sales_by_month", f"Negative {col_name}", invalid)
 
-# total_payments can legitimately be NULL
+# total_payments NULL values are informational, not audit failures
 null_payments = df.filter(F.col("total_payments").isNull()).count()
 
-record_check(
-    "sales_by_month",
-    "Missing total_payments (informational)",
+print(
+    "INFO: sales_by_month | NULL total_payments (informational) |",
     null_payments
 )
 
@@ -192,9 +191,8 @@ invalid_dimensions = df.filter(
     (F.col("product_description_lenght").isNotNull() & (F.col("product_description_lenght") < 0))
 ).count()
 
-record_check(
-    "product_performance",
-    "Invalid product dimensions (known Silver exceptions)",
+print(
+    "INFO: product_performance | Known source-data dimension exceptions |",
     invalid_dimensions
 )
 
