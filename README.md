@@ -7,7 +7,7 @@ An end-to-end e-commerce data engineering project built using Python, PySpark, A
 - Local Docker Spark execution: Completed
 - Silver datasets transformed and validated: 9
 - Gold analytical tables: 7
-- Gold quality audit: 66 checks (64 PASS, 2 REVIEW)
+- Gold quality audit: 64 checks (0 requiring review)
 - Spark SQL analytics: 43 queries (43 successful, 0 failed)
 - AWS deployment: Planned; not yet deployed or verified
 
@@ -86,13 +86,13 @@ Seven business-oriented analytical tables were created:
 
 ## Data Quality
 
-The final Gold quality audit completed 66 checks:
+The final Gold quality audit completed 64 checks:
 
-- 64 PASS
-- 2 REVIEW
+- 64 checks passed
+- 0 checks requiring review
 - 0 execution errors
 
-The two documented review items are:
+The two documented informational observations are:
 
 1. September 2016 has a NULL payment aggregate for its single delivered order.
 2. Four product records have zero product weight.

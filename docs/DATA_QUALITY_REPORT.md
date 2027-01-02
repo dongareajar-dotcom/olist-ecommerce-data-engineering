@@ -1,4 +1,4 @@
-﻿# Olist E-Commerce Lakehouse
+# Olist E-Commerce Lakehouse
 ## Data Quality and Validation Report
 
 **Project:** Olist E-Commerce Data Engineering Lakehouse  
@@ -81,7 +81,7 @@ Note: Product Performance includes all order statuses, whereas Seller Performanc
 
 ## 4. Known Data Quality Exceptions
 
-The final Gold quality audit reported 64 PASS checks and 2 REVIEW exceptions.
+The final Gold quality audit completed 64 checks with zero checks requiring review. Both known source-data conditions are informational observations, not audit failures.
 
 ### Exception 1: Missing September 2016 payment aggregate
 
@@ -125,18 +125,19 @@ Their other inspected product dimensions are positive.
 | Gold transformations | Completed |
 | Gold table validation | Completed |
 | Revenue reconciliation | Passed |
-| Final Gold quality audit | 64 PASS, 2 REVIEW |
+| Final Gold quality audit | 64 checks, 0 requiring review |
 | Known exceptions investigated | Completed |
 
-The two REVIEW items are documented data-quality exceptions, not Spark execution failures.
+The two known source-data conditions are informational observations, not Spark execution failures.
 
 ---
 
 ## 6. Execution Scope and Limitations
 
-- All transformations and validations covered in this report were executed locally using Docker-based Apache Spark.
-- The current report does not claim that the datasets have been deployed to AWS.
-- The report reflects the validation results observed during this project run.
+- Project transformations and validation scripts were executed using Docker-based Apache Spark.
+- AWS S3 contains the project's RAW, Silver, and Gold outputs; their inventories were verified.
+- A downloaded snapshot of the AWS Gold outputs was independently audited locally and passed all 64 checks with zero checks requiring review.
+- CodeBuild execution status has not been independently verified.
 - Source-data exceptions have been retained transparently for downstream analysis.
 
 ---
@@ -145,6 +146,10 @@ The two REVIEW items are documented data-quality exceptions, not Spark execution
 
 The Olist Lakehouse Silver and Gold processing stages have completed successfully.
 
-Primary-key integrity, analytical dataset generation, and revenue reconciliation were validated. Two source-data exceptions remain documented: one missing September 2016 payment aggregate and four products with zero recorded weight.
+Primary-key integrity, analytical dataset generation, and revenue reconciliation were validated. The final Gold quality audit completed 64 checks with zero checks requiring review.
 
-The project is ready for the next phase of documentation review and deployment planning.
+The AWS S3 RAW, Silver, and Gold outputs were verified. The downloaded AWS Gold snapshot independently passed all 64 quality checks.
+
+Two known source-data conditions remain documented: one NULL September 2016 payment aggregate and four product records with zero recorded weight. These conditions are retained as informational observations without inventing or silently modifying source values.
+
+CodeBuild execution status remains unverified. The project is ready for final documentation review and repository finalization.

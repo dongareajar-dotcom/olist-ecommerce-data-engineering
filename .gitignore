@@ -26,3 +26,8 @@ README_backup.md
 exception_output.txt
 hadoop-aws-3.3.4.pom
 hadoop-project-3.3.4.pom
+/.aws_gold_audit_input/
+/aws_gold_audit_log.txt
+/exception_investigation_log.txt
+/final_gold_audit_log.txt
+/final_gold_audit_log_new.txt
